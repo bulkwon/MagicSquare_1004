@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local working copies (extracted refs)
+_tmp.txt
+_prd_ref.txt
+_report_prompt_ref.txt
+_mom_sections.txt
+_workbook.txt
