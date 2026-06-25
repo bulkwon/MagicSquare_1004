@@ -1,7 +1,7 @@
 # MagicSquare_1004
 
 4×4 부분 마방진 격자의 **10선(행·열·대각) 합**을 동일 기준으로 판정하는 프로젝트.  
-C2C(Concept-to-Code Traceability)와 Dual-Track TDD로 `validate_lines` 계약을 코드까지 추적한다.
+C2C(Concept-to-Code Traceability)와 Dual-Track TDD로 Entity 계약을 코드·테스트까지 추적한다.
 
 ## 문제 (Mom Test 요약)
 
@@ -16,6 +16,8 @@ C2C(Concept-to-Code Traceability)와 Dual-Track TDD로 `validate_lines` 계약�
 |------|------|
 | [`docs/PRD.md`](docs/PRD.md) | API 계약·도메인·성공 기준 (요구사항 SSOT) |
 | [`Report/01.MagicSquare_ProblemDefinition_Report.md`](Report/01.MagicSquare_ProblemDefinition_Report.md) | Mom Test 문제 정의 |
+| [`Report/02.REPORT.md`](Report/02.REPORT.md) | Harness·Rules·Command·RED T2 구성 세션 |
+| [`.cursorrules`](.cursorrules) | 도메인·TDD·AI 응답 규칙 |
 | [`Prompt/`](Prompt/) | Mom Test·세션 3 프롬프트 이력 |
 
 ## API (요약)
@@ -26,66 +28,134 @@ validate_lines(grid: list[list[int]]) -> dict
 # return: {"status": "pass"|"fail"|"incomplete", "failed_lines": ["R1", "D1", ...]}
 ```
 
-- 마법상수: **34** (`MAGIC_CONSTANT` — 코드 내 SSOT 1곳)
+| Entity 함수 | 역할 |
+|-------------|------|
+| `validate_lines` | 10선 합 판정 (SC-1~3) |
+| `find_blank_coords` | 빈칸 1-index 좌표, row-major (D-LOC-01) |
+| `solve_step_a` | Step A: 빈칸 2개에 최소 미사용 숫자 채움 (D-SOL-01) |
+
+- 마법상수: **34** (`src/constants.py` — `MAGIC_CONSTANT` SSOT)
 - 줄 ID: `R1`~`R4`, `C1`~`C4`, `D1`, `D2`
 
 전체 계약: [`docs/PRD.md`](docs/PRD.md) §5
 
-## 프로젝트 구조 (세션 3)
+## 프로젝트 구조
 
 ```
-MagicSquare/
-├── docs/
-│   └── PRD.md              # 요구사항 SSOT
-├── Report/
-│   └── 01.MagicSquare_ProblemDefinition_Report.md
-├── Prompt/                 # Mom Test 프롬프트
+MagicSquare_1004/
+├── docs/PRD.md
+├── Report/01, 02
+├── Prompt/
 ├── src/
-│   └── validate_lines.py   # Entity (TDD GREEN 이후)
+│   ├── constants.py           # MAGIC_CONSTANT, GRID_SIZE, …
+│   ├── validate_lines.py        # Entity — 10선 판정
+│   ├── find_blank_coords.py     # Entity — 빈칸 좌표
+│   ├── solve_step_a.py          # Entity — Step A 솔버
+│   └── boundary/                # PyQt GUI (Track A)
+│       ├── app.py
+│       └── main_window.py
 ├── tests/
-│   └── test_validate_lines.py
-├── .cursorrules            # (예정) TDD·도메인 Rule
-└── pyproject.toml          # (예정) pytest Harness
+│   ├── test_validate_lines.py   # T2 / SC-2
+│   ├── entity/
+│   │   ├── test_d_loc_01.py     # D-LOC-01
+│   │   └── test_d_sol_01.py     # D-SOL-01 + Golden Master
+│   ├── conftest.py              # grid_g1, grid_g1_sol
+│   ├── _approval.py
+│   └── golden/d-sol-01.approved.txt
+├── .cursor/
+│   ├── commands/                # TDD Command 체인
+│   └── skills/magic-square-tdd/
+├── .cursorrules
+├── pyproject.toml
+├── requirements.txt
+├── run_gui.py
+└── scripts/install_gui_deps.ps1 # pip SSL 우회 설치
 ```
 
 ## 개발 환경
 
 ```bash
-# 가상환경 (이미 있으면 생략)
+# 가상환경
 python -m venv .venv
 .venv\Scripts\activate        # Windows
-# source .venv/bin/activate   # macOS/Linux
 
+# 테스트
 pip install pytest
+python -m pytest tests/ -v    # 현재 3 passed
 
-# 테스트 (RED 단계: FAIL 기대)
-python -m pytest tests/ -v
+# GUI (PyQt6)
+pip install -r requirements.txt
+# SSL 인증서 오류 시:
+.\scripts\install_gui_deps.ps1
+python run_gui.py
 ```
 
-## TDD · ARRR 매핑
+### GUI 기능
 
-| ARRR | TDD | 세션 3 활동 |
-|------|-----|-------------|
-| Ask | RED | 실패 테스트 작성 (`tests/`만) |
-| Respond | GREEN | `src/validate_lines.py` 최소 구현 |
-| Refine | REFACTOR | 동작 유지 정리 |
-| Repeat | 다음 사이클 | Report·PRD 갱신 |
+| 버튼 | Entity 호출 |
+|------|-------------|
+| G1 불러오기 / 완성 샘플 | 격자 프리셋 |
+| 빈칸 찾기 | `find_blank_coords` |
+| Step A 채우기 | `solve_step_a` |
+| 10선 검증 | `validate_lines` |
 
-## 세션 3에서 만드는 것
+## TDD · ARRR · Command 체인
+
+| ARRR | TDD | Command |
+|------|-----|---------|
+| Ask | RED | `/red-test-plan` → `/red-skeleton` → `/tdd-red` |
+| Respond | GREEN | `/green-minimal` → `/golden-master` |
+| Refine | REFACTOR | `/refactor-smell` → `/refactor-safe` |
+| Repeat | 문서화 | `/export` |
+
+Skill: [`.cursor/skills/magic-square-tdd/SKILL.md`](.cursor/skills/magic-square-tdd/SKILL.md)
+
+## 진행 상황 (2026-06-25)
+
+### 완료
 
 - [x] Mom Test → Report/01, Prompt/
 - [x] PRD 초안 (`docs/PRD.md`)
-- [ ] `.cursorrules`
-- [ ] `/tdd-red` Command
-- [ ] pytest Harness + RED 테스트
+- [x] `.cursorrules` — 도메인·API·TDD·한국어 Phase 선언
+- [x] pytest Harness (`pyproject.toml`, `pythonpath`)
+- [x] Cursor Commands: `tdd-red`, `red-test-plan`, `red-skeleton`, `green-minimal`, `golden-master`, `refactor-smell`, `refactor-safe`, `export`
+- [x] Skill: `magic-square-tdd`
+- [x] **D-LOC-01** GREEN — `find_blank_coords`, `grid_g1`
+- [x] **D-SOL-01** GREEN + Golden Master — `solve_step_a`, `d-sol-01.approved.txt`
+- [x] **T2 / SC-2** GREEN — `validate_lines` fail + R2·C2 줄 ID
+- [x] PyQt6 GUI (`run_gui.py`, `src/boundary/`)
+- [x] GitHub: `https://github.com/bulkwon/MagicSquare_1004`
 
-## 범위 외
+### 테스트 현황
 
-- GUI (PyQt/tkinter)
-- 빈칸 자동 채우기 솔버
-- ECB 전체 앱
+| Test ID | 파일 | 상태 |
+|---------|------|------|
+| D-LOC-01 | `tests/entity/test_d_loc_01.py` | PASS |
+| D-SOL-01 | `tests/entity/test_d_sol_01.py` | PASS + golden matched |
+| T2 / SC-2 | `tests/test_validate_lines.py` | PASS |
+
+```text
+python -m pytest tests/ -v  →  3 passed
+```
+
+### 다음 단계 (권장)
+
+| 순서 | 작업 | Phase |
+|------|------|-------|
+| 1 | SC-1 (`pass`), SC-3 (`incomplete`) RED 테스트 추가 | RED |
+| 2 | T-VAL-02 (D1 fail) RED | RED |
+| 3 | `/refactor-smell` → `/refactor-safe` (합 계산 extract 등) | REFACTOR |
+| 4 | D-LOC-01 Golden Master (선택) | GREEN |
+| 5 | Boundary Track A 테스트 (`tests/boundary/`) | RED |
+
+## 범위 외 (PRD §7)
+
+- ECB 전체 앱·LMS 연동
+- 빈칸 자동 채우기 **완전 솔버** (Step A만 구현됨)
+
+> PyQt GUI는 데모·수동 확인용으로 추가됨. Entity 로직은 `src/`·`tests/`가 SSOT.
 
 ## 참고
 
 - 과정 워크북: `docs/응용-D2_Cursor AI를 활용한 소프트웨어 개발 과정-프로젝트가이드.pdf`
-- 저장소 예시: `MagicSquare_1004` (프로젝트명_개인번호)
+- 브랜치: `main` | `staging` → `spec` / `red` / `green` / `refactoring` / `new_features`

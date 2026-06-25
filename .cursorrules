@@ -1,0 +1,55 @@
+# MagicSquare_1004 — Cursor Rules (세션 3 초안)
+
+## SSOT · 범위
+
+- 요구사항 SSOT: `docs/PRD.md`, `Report/01.MagicSquare_ProblemDefinition_Report.md`
+- 세션 3 Entity: `src/validate_lines.py` — 10선 합 판정만. GUI·솔버·ECB 전체 앱은 범위 외.
+
+## 도메인
+
+- 격자: 4×4 `list[list[int]]`
+- 빈칸: `0`
+- 채운 칸: `1` ~ `16`
+- 마법상수: `MAGIC_CONSTANT = 34` — 코드·문서에 리터럴 `34` 산재 금지, 한 곳에서만 정의·참조
+- 검증 10선 (줄 ID 고정, 다른 표기 금지):
+  - 행 `R1` ~ `R4`
+  - 열 `C1` ~ `C4`
+  - 대각 `D1`(↘ 주대각), `D2`(↙ 반대각)
+
+## API 계약 — `validate_lines`
+
+```python
+def validate_lines(grid: list[list[int]]) -> dict:
+    # return: {"status": "pass"|"fail"|"incomplete", "failed_lines": [str, ...]}
+```
+
+| 조건 | status | failed_lines |
+|------|--------|--------------|
+| 빈칸(`0`) 하나라도 있음 | `incomplete` | `[]` |
+| 16칸 완성 + 10선 모두 합 = MAGIC_CONSTANT | `pass` | `[]` |
+| 16칸 완성 + 합 ≠ MAGIC_CONSTANT인 줄 존재 | `fail` | 해당 줄 ID 목록 |
+
+- `PASS`/`FAIL` 문자열만 반환 금지. 반드시 `status` + `failed_lines` dict 반환.
+
+## TDD (Dual-Track · ARRR)
+
+- 사이클: **RED → GREEN → REFACTOR** (Ask=RED, Respond=GREEN, Refine=REFACTOR)
+- **RED**: `tests/`만 수정. `src/` 본문 구현·시그니처 완성 금지. pytest **의도적 FAIL** 목표.
+- **GREEN**: 테스트 통과에 필요한 **최소** 구현만 `src/`에 추가.
+- **REFACTOR**: 동작 변경 없이 정리. pytest 전체 Green 유지.
+- 금지: `assert` 완화, `@pytest.mark.skip`, `xfail`, 테스트 삭제로 통과 만들기.
+- 브랜치: `main` | `staging` → `spec` / `red` / `green` / `refactoring` / `new_features`
+
+## AI 응답 규칙
+
+- **한국어**로 응답한다.
+- TDD 작업 시 응답 **첫 줄**에 Phase를 선언한다. 예: `[Phase: RED]`, `[Phase: GREEN]`, `[Phase: REFACTOR]`
+- 변경은 요청 범위에 한정. PRD·계약과 무관한 기능 추가 금지.
+- **git commit / push**는 사용자가 명시적으로 요청할 때만 수행한다.
+
+## 파일 · 테스트
+
+- Entity: `src/validate_lines.py`
+- 테스트: `tests/test_validate_lines.py`
+- Harness: `pyproject.toml` (pytest), `python -m pytest tests/ -v`로 검증
+- 성공 기준: SC-1 `pass`+`[]`, SC-2 `fail`+줄 ID, SC-3 `incomplete`+`[]`
